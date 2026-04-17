@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Gestión de Tesis</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 30px;
+      background: #f5f5f5;
+    }
+
+    h1 {
+      text-align: center;
+    }
+
+    section {
+      background: white;
+      padding: 20px;
+      margin-bottom: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    input, textarea, button {
+      width: 100%;
+      margin-top: 5px;
+      margin-bottom: 15px;
+      padding: 10px;
+    }
+
+    button {
+      background: #007bff;
+      color: white;
+      border: none;
+      cursor: pointer;
+      border-radius: 5px;
+    }
+
+    pre {
+      background: #222;
+      color: #0f0;
+      padding: 10px;
+    }
+  </style>
+</head>
+
+<body>
+
+<h1>Sistema de Gestión de Tesis</h1>
+
+<section>
+  <h2>1. Registrar Profesor</h2>
+
+  <input type="text" id="firstName" placeholder="Nombre">
+  <input type="text" id="lastName" placeholder="Apellido">
+  <input type="email" id="email" placeholder="Correo">
+  <input type="text" id="phone" placeholder="Teléfono">
+  <input type="text" id="status" placeholder="Estado (activo, inactivo...)">
+
+  <button onclick="crearProfesor()">Registrar</button>
+
+  <pre id="resultadoProfesor"></pre>
+</section>
+
+<section>
+  <h2>2. Registrar Tesis</h2>
+
+  <input type="text" id="title" placeholder="Título">
+  <textarea id="abstract" placeholder="Resumen"></textarea>
+  <input type="number" id="mainTutor" placeholder="ID Tutor Principal">
+  <input type="number" id="coTutor" placeholder="ID Cotutor (opcional)">
+
+  <textarea id="authors" placeholder='Autores (JSON)
+Ejemplo:
+[
+  {
+    "first_name": "Laura",
+    "last_name": "Gomez",
+    "email": "laura@uni.edu",
+    "student_code": "20201234"
+  }
+]'></textarea>
+
+  <button onclick="crearTesis()">Registrar Tesis</button>
+
+  <pre id="resultadoTesis"></pre>
+</section>
+
+
+<section>
+  <h2>3. Consultar Estado de Tesis</h2>
+
+  <input type="number" id="tesisId" placeholder="ID de la tesis">
+
+  <button onclick="consultarEstado()">Consultar</button>
+
+  <pre id="resultadoEstado"></pre>
+</section>
+
+<script>
+
+  async function crearProfesor() {
+
+    const data = {
+      first_name: document.getElementById("firstName").value,
+      last_name: document.getElementById("lastName").value,
+      email: document.getElementById("email").value,
+      phone: document.getElementById("phone").value,
+      institutional_status: document.getElementById("status").value
+    };
+
+    try {
+      const response = await fetch("/professors", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      });
+
+      const text = await response.text(); // evita error JSON
+      document.getElementById("resultadoProfesor").textContent = text;
+
+    } catch (error) {
+      document.getElementById("resultadoProfesor").textContent = error.message;
+    }
+  }
+
+  async function crearTesis() {
+
+    let authors = [];
+
+    try {
+      const raw = document.getElementById("authors").value.trim();
+      authors = raw ? JSON.parse(raw) : [];
+    } catch {
+      document.getElementById("resultadoTesis").textContent = "Error en JSON de autores";
+      return;
+    }
+
+    const coTutorRaw = document.getElementById("coTutor").value;
+
+    const data = {
+      title: document.getElementById("title").value,
+      abstract: document.getElementById("abstract").value,
+      main_tutor_id: Number(document.getElementById("mainTutor").value),
+      co_tutor_id: coTutorRaw ? Number(coTutorRaw) : null,
+      authors: authors
+    };
+
+    try {
+      const response = await fetch("/theses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      });
+
+      const text = await response.text();
+      document.getElementById("resultadoTesis").textContent = text;
+
+    } catch (error) {
+      document.getElementById("resultadoTesis").textContent = error.message;
+    }
+  }
+
+  async function consultarEstado() {
+
+    const id = document.getElementById("tesisId").value;
+
+    try {
+      const response = await fetch(`/theses/${id}/status`);
+
+      const text = await response.text();
+      document.getElementById("resultadoEstado").textContent = text;
+
+    } catch (error) {
+      document.getElementById("resultadoEstado").textContent = error.message;
+    }
+  }
+</script>
+
+</body>
+</html>
